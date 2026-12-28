@@ -13,7 +13,7 @@ class AppConfig {
   static const String countryName = 'Qatar';
   static const String currencyCode = 'QAR';
   static const String currencyDisplay = 'QAR';
-  static const String supportEmail = 'info@nephubfashion.qa';
+  static const String supportEmail = 'support@nephubfashion.qa';
   static const String supportPhone = '+974 50502165';
   static const String supportPhoneDigits = '97450502165';
   static const String locationLabel = 'Doha, Qatar';

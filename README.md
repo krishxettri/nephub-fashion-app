@@ -44,7 +44,7 @@ For **iOS**, use the included GitHub Actions workflow (`.github/workflows/build.
 ## Website (`nephubfashion.qa`) Pre-Gateway Checklist
 Before applying for your Qatar payment gateway (SADAD / SkipCash / Dibsy / MyFatoorah) once your bank account is active:
 1. Delete the placeholder `test` product (`Men's Collection`) and add real Men's & Accessories products.
-2. Add a dedicated **Contact Us** page (`/contact-us/`) and display `info@nephubfashion.qa` + social links in the footer.
+2. Keep **Contact Us** (`/contact-us/`) linked in header/footer with `support@nephubfashion.qa` and social links.
 3. Unify phone numbers (currently `+974 50502165` in footer/WhatsApp vs. `+974 66919255` in policies).
 4. Review the *"Store Credit only"* refund clause in Exchange, Return & Refund Policy — allow original-method refunds for defective/undelivered items to meet gateway requirements.
 5. Remove leftover WoodMart demo content: Lorem Ipsum in product *Shipping and Delivery* tab, furniture brand carousel (`Vitra`, `Alessi`, etc.), and unsupported footer icons (`PayPal`/`Maestro`/`Amex`).
