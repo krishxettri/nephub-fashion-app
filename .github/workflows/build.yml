@@ -39,6 +39,7 @@ jobs:
 
   build_ios:
     name: Build iOS (No Codesign)
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4

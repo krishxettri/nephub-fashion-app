@@ -153,14 +153,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.text('QATAR • FAST DELIVERY'), findsOneWidget);
+    expect(find.text('NEW ARRIVAL'), findsOneWidget);
     expect(find.text("Girl's Collection"), findsOneWidget);
 
     // Toggle to Arabic first (button is in AppBar)
     await tester.tap(find.text('العربية'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('قطر • توصيل سريع'), findsOneWidget);
+    expect(find.text('وصل حديثاً'), findsOneWidget);
 
     // Scroll down to verify Special Offers product card renders
     await tester.drag(find.byType(ListView).first, const Offset(0, -400));

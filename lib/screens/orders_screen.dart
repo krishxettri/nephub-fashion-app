@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../config/app_config.dart';
 import '../config/app_theme.dart';
+import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/order_provider.dart';
 import '../widgets/empty_state.dart';
@@ -14,22 +15,31 @@ class OrdersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = context.watch<LocaleProvider>().strings;
+    final auth = context.watch<AuthProvider>();
     final orders = context.watch<OrderProvider>().orders;
     final fmt = DateFormat('dd MMM yyyy • hh:mm a');
+
+    void openWebOrders() {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => AppWebViewScreen(
+            title: auth.isLoggedIn ? s.viewWebsiteOrders : s.myAccountWeb,
+            url: auth.isLoggedIn
+                ? AppConfig.myAccountOrdersUrl
+                : AppConfig.myAccountUrl,
+            syncWooAuth: true,
+            closeOnLoginSuccess: !auth.isLoggedIn,
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
         title: Text(s.myOrders),
         actions: [
           TextButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => AppWebViewScreen(
-                  title: s.myAccountWeb,
-                  url: AppConfig.myAccountUrl,
-                ),
-              ),
-            ),
+            onPressed: openWebOrders,
             child: const Text(
               'Web Orders',
               style: TextStyle(
@@ -45,15 +55,9 @@ class OrdersScreen extends StatelessWidget {
               icon: Icons.receipt_long_outlined,
               title: s.noOrdersYet,
               subtitle: s.noOrdersSub,
-              actionLabel: s.myAccountWeb,
-              onAction: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => AppWebViewScreen(
-                    title: s.myAccountWeb,
-                    url: AppConfig.myAccountUrl,
-                  ),
-                ),
-              ),
+              actionLabel:
+                  auth.isLoggedIn ? s.viewWebsiteOrders : s.myAccountWeb,
+              onAction: openWebOrders,
             )
           : ListView.separated(
               padding: const EdgeInsets.all(16),

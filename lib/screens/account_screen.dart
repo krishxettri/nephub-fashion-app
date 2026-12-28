@@ -7,6 +7,7 @@ import '../providers/locale_provider.dart';
 import '../providers/order_provider.dart';
 import '../services/external_actions.dart';
 import 'orders_screen.dart';
+import 'policy_reader_screen.dart';
 import 'webview_screen.dart';
 
 class AccountScreen extends StatelessWidget {
@@ -88,9 +89,10 @@ class AccountScreen extends StatelessWidget {
               _MenuTile(
                 icon: Icons.local_shipping_outlined,
                 title: s.deliveryPolicy,
-                onTap: () => _openWeb(
+                onTap: () => _openPolicy(
                   context,
                   s.deliveryPolicy,
+                  AppConfig.deliveryPolicySlug,
                   AppConfig.deliveryPolicyUrl,
                 ),
               ),
@@ -98,9 +100,10 @@ class AccountScreen extends StatelessWidget {
               _MenuTile(
                 icon: Icons.assignment_return_outlined,
                 title: s.returnPolicy,
-                onTap: () => _openWeb(
+                onTap: () => _openPolicy(
                   context,
                   s.returnPolicy,
+                  AppConfig.returnPolicySlug,
                   AppConfig.returnPolicyUrl,
                 ),
               ),
@@ -108,9 +111,10 @@ class AccountScreen extends StatelessWidget {
               _MenuTile(
                 icon: Icons.privacy_tip_outlined,
                 title: s.privacyPolicy,
-                onTap: () => _openWeb(
+                onTap: () => _openPolicy(
                   context,
                   s.privacyPolicy,
+                  AppConfig.privacyPolicySlug,
                   AppConfig.privacyPolicyUrl,
                 ),
               ),
@@ -118,9 +122,10 @@ class AccountScreen extends StatelessWidget {
               _MenuTile(
                 icon: Icons.description_outlined,
                 title: s.termsConditions,
-                onTap: () => _openWeb(
+                onTap: () => _openPolicy(
                   context,
                   s.termsConditions,
+                  AppConfig.termsSlug,
                   AppConfig.termsUrl,
                 ),
               ),
@@ -128,9 +133,10 @@ class AccountScreen extends StatelessWidget {
               _MenuTile(
                 icon: Icons.storefront_outlined,
                 title: s.aboutUs,
-                onTap: () => _openWeb(
+                onTap: () => _openPolicy(
                   context,
                   s.aboutUs,
+                  AppConfig.aboutUsSlug,
                   AppConfig.aboutUsUrl,
                 ),
               ),
@@ -223,6 +229,7 @@ class AccountScreen extends StatelessWidget {
               s.myAccountWeb as String,
               AppConfig.myAccountUrl,
               syncWooAuth: true,
+              closeOnLoginSuccess: true,
             ),
             child: Text(s.myAccountWeb as String),
           ),
@@ -366,18 +373,46 @@ class AccountScreen extends StatelessWidget {
     );
   }
 
-  void _openWeb(
+  Future<void> _openWeb(
     BuildContext context,
     String title,
     String url, {
     bool syncWooAuth = false,
-  }) {
-    Navigator.of(context).push(
+    bool closeOnLoginSuccess = false,
+  }) async {
+    final loggedInNow = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         builder: (_) => AppWebViewScreen(
           title: title,
           url: url,
           syncWooAuth: syncWooAuth,
+          closeOnLoginSuccess: closeOnLoginSuccess,
+        ),
+      ),
+    );
+    if (loggedInNow == true && context.mounted) {
+      final auth = context.read<AuthProvider>();
+      final s = context.read<LocaleProvider>().strings;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${s.welcomeBack}, ${auth.displayName}!'),
+        ),
+      );
+    }
+  }
+
+  void _openPolicy(
+    BuildContext context,
+    String title,
+    String slug,
+    String fallbackUrl,
+  ) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PolicyReaderScreen(
+          title: title,
+          slug: slug,
+          fallbackUrl: fallbackUrl,
         ),
       ),
     );

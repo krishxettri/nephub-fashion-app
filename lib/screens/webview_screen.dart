@@ -11,12 +11,16 @@ class AppWebViewScreen extends StatefulWidget {
   final String title;
   final String url;
   final bool syncWooAuth;
+  final bool closeOnLoginSuccess;
+  final bool hideWebsiteChrome;
 
   const AppWebViewScreen({
     super.key,
     required this.title,
     required this.url,
     this.syncWooAuth = false,
+    this.closeOnLoginSuccess = false,
+    this.hideWebsiteChrome = true,
   });
 
   /// Clears stored WebView session cookies so native logout also logs out WooCommerce.
@@ -35,6 +39,7 @@ class _AppWebViewScreenState extends State<AppWebViewScreen> {
   WebViewController? _controller;
   int _progress = 0;
   late String _title;
+  bool _hasPoppedAfterLogin = false;
 
   @override
   void initState() {
@@ -49,8 +54,11 @@ class _AppWebViewScreenState extends State<AppWebViewScreen> {
             onProgress: (progress) {
               if (mounted) setState(() => _progress = progress);
             },
-            onPageFinished: (url) {
-              _inspectWooAuthState(url);
+            onPageFinished: (url) async {
+              if (widget.hideWebsiteChrome) {
+                await _injectAppChromeCss();
+              }
+              await _inspectWooAuthState(url);
             },
             onNavigationRequest: (request) {
               final uri = Uri.tryParse(request.url);
@@ -68,6 +76,27 @@ class _AppWebViewScreenState extends State<AppWebViewScreen> {
         )
         ..loadRequest(Uri.parse(widget.url));
     }
+  }
+
+  /// Hides redundant website header, footer, mobile sticky toolbar, and title banner
+  /// so embedded WooCommerce checkout/account feels like part of the native app.
+  Future<void> _injectAppChromeCss() async {
+    if (_controller == null) return;
+    try {
+      await _controller!.runJavaScript('''
+        (function() {
+          if (document.getElementById('nephub-app-clean-css')) return;
+          var style = document.createElement('style');
+          style.id = 'nephub-app-clean-css';
+          style.innerHTML = [
+            'header.whb-header, footer.footer-container, .wd-toolbar, .scrollToTop, .wd-prefooter, .page-title-default, .wd-page-title { display: none !important; }',
+            'body { padding-bottom: 18px !important; background: #FAF9F6 !important; }',
+            '.main-page-wrapper { padding-top: 10px !important; }'
+          ].join('\\n');
+          document.head.appendChild(style);
+        })();
+      ''');
+    } catch (_) {}
   }
 
   Future<void> _inspectWooAuthState(String url) async {
@@ -111,7 +140,6 @@ class _AppWebViewScreenState extends State<AppWebViewScreen> {
       ''');
 
       var payloadStr = rawResult.toString();
-      // Android WebView wraps string results in JSON quotes.
       dynamic decoded;
       try {
         decoded = jsonDecode(payloadStr);
@@ -136,6 +164,11 @@ class _AppWebViewScreenState extends State<AppWebViewScreen> {
         );
         if (mounted && _title != 'My Account') {
           setState(() => _title = 'My Account');
+        }
+        // Automatically return to native Flutter app right after signing in!
+        if (widget.closeOnLoginSuccess && !_hasPoppedAfterLogin && mounted) {
+          _hasPoppedAfterLogin = true;
+          Navigator.of(context).pop(true);
         }
       } else if (hasLoginForm || url.contains('customer-logout')) {
         await auth.setLoggedOut();

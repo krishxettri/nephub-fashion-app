@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../config/app_config.dart';
@@ -127,13 +128,19 @@ class HomeScreen extends StatelessWidget {
     }
 
     final categories = catalog.categories;
+    final latestForSlider = catalog.allProducts.take(3).toList();
     final featured = catalog.allProducts.take(6).toList();
     final sales = catalog.saleProducts.take(6).toList();
 
     return ListView(
       padding: const EdgeInsets.only(bottom: 28),
       children: [
-        _HeroBanner(s: s, onShopNow: onOpenShop),
+        _HeroSlider(
+          s: s,
+          products: latestForSlider,
+          onShopNow: onOpenShop,
+          onOpenProduct: (p) => _openProduct(context, p),
+        ),
         const SizedBox(height: 18),
         _TrustStrip(s: s),
         if (categories.isNotEmpty) ...[
@@ -234,14 +241,263 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _HeroBanner extends StatelessWidget {
+class _HeroSlider extends StatefulWidget {
   final dynamic s;
+  final List<Product> products;
   final VoidCallback onShopNow;
+  final ValueChanged<Product> onOpenProduct;
 
-  const _HeroBanner({required this.s, required this.onShopNow});
+  const _HeroSlider({
+    required this.s,
+    required this.products,
+    required this.onShopNow,
+    required this.onOpenProduct,
+  });
+
+  @override
+  State<_HeroSlider> createState() => _HeroSliderState();
+}
+
+class _HeroSliderState extends State<_HeroSlider> {
+  final PageController _pageCtrl = PageController();
+  Timer? _timer;
+  int _activeIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _startAutoSlide();
+  }
+
+  @override
+  void didUpdateWidget(covariant _HeroSlider oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.products.length != widget.products.length) {
+      _activeIndex = 0;
+      _startAutoSlide();
+    }
+  }
+
+  void _startAutoSlide() {
+    _timer?.cancel();
+    if (widget.products.length <= 1) return;
+    _timer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !_pageCtrl.hasClients || widget.products.length <= 1) {
+        return;
+      }
+      final next = (_activeIndex + 1) % widget.products.length;
+      _pageCtrl.animateToPage(
+        next,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeInOutCubic,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _pageCtrl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (widget.products.isEmpty) {
+      return _buildFallbackBanner();
+    }
+
+    return Column(
+      children: [
+        SizedBox(
+          height: 268,
+          child: PageView.builder(
+            controller: _pageCtrl,
+            itemCount: widget.products.length,
+            onPageChanged: (i) => setState(() => _activeIndex = i),
+            itemBuilder: (context, idx) {
+              final product = widget.products[idx];
+              return _buildProductSlide(product);
+            },
+          ),
+        ),
+        if (widget.products.length > 1) ...[
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(
+              widget.products.length,
+              (i) => AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                width: _activeIndex == i ? 22 : 7,
+                height: 7,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(
+                  color: _activeIndex == i
+                      ? AppColors.charcoal
+                      : AppColors.border,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildProductSlide(Product product) {
+    final discount = product.discountPercent;
+    return GestureDetector(
+      onTap: () => widget.onOpenProduct(product),
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          color: AppColors.charcoal,
+        ),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            AppNetworkImage(
+              imageUrl: product.primaryImageUrl.isNotEmpty
+                  ? product.primaryImageUrl
+                  : AppConfig.heroPrimaryImage,
+              fit: BoxFit.cover,
+            ),
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: AlignmentDirectional.centerStart,
+                  end: AlignmentDirectional.centerEnd,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.86),
+                    Colors.black.withValues(alpha: 0.48),
+                    Colors.black.withValues(alpha: 0.14),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.gold,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          widget.s.newArrival as String,
+                          style: const TextStyle(
+                            color: AppColors.charcoal,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ),
+                      if (discount > 0)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.crimson,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            '-$discount%',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    product.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                      height: 1.18,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Text(
+                        product.formattedPrice(),
+                        style: const TextStyle(
+                          color: AppColors.gold,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      if (product.onSale &&
+                          product.regularPrice > product.price) ...[
+                        const SizedBox(width: 8),
+                        Text(
+                          product.formattedPrice(product.regularPrice),
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.7),
+                            fontSize: 12.5,
+                            decoration: TextDecoration.lineThrough,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 38,
+                    width: 140,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.gold,
+                        foregroundColor: AppColors.charcoal,
+                        minimumSize: const Size(140, 38),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                      ),
+                      onPressed: () => widget.onOpenProduct(product),
+                      child: Text(
+                        widget.s.shopNow as String,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFallbackBanner() {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       height: 250,
@@ -286,7 +542,7 @@ class _HeroBanner extends StatelessWidget {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    s.qatarBadge as String,
+                    widget.s.qatarBadge as String,
                     style: const TextStyle(
                       color: AppColors.charcoal,
                       fontSize: 10,
@@ -297,7 +553,7 @@ class _HeroBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  s.heroTitle as String,
+                  widget.s.heroTitle as String,
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 25,
@@ -307,7 +563,7 @@ class _HeroBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  s.heroSubtitle as String,
+                  widget.s.heroSubtitle as String,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -327,9 +583,9 @@ class _HeroBanner extends StatelessWidget {
                       minimumSize: const Size(140, 40),
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                     ),
-                    onPressed: onShopNow,
+                    onPressed: widget.onShopNow,
                     child: Text(
-                      s.shopNow as String,
+                      widget.s.shopNow as String,
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w800,

@@ -147,6 +147,10 @@ class AppStrings {
   String get openMyAccount => _t('My Account & Orders', 'حسابي وطلباتي');
   String get logOut => _t('Log Out', 'تسجيل الخروج');
   String get loggedOutMsg => _t('Signed out successfully', 'تم تسجيل الخروج بنجاح');
+  String get welcomeBack => _t('Welcome back', 'مرحباً بعودتك');
+  String get viewWebsiteOrders => _t('View Website Orders', 'عرض طلبات الموقع');
+  String get newArrival => _t('NEW ARRIVAL', 'وصل حديثاً');
+  String get lastUpdated => _t('Last updated', 'آخر تحديث');
   String get myOrders => _t('My App Orders', 'طلباتي عبر التطبيق');
   String get noOrdersYet => _t('No orders placed yet', 'لا توجد طلبات حتى الآن');
   String get noOrdersSub => _t(
