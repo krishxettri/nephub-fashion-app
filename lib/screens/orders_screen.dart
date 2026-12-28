@@ -37,7 +37,7 @@ class OrdersScreen extends StatelessWidget {
           builder: (_) => AppWebViewScreen(
             title: s.viewWebsiteOrders,
             url: AppConfig.myAccountOrdersUrl,
-            syncWooAuth: true,
+            syncWooAuth: false,
           ),
         ),
       );

@@ -158,6 +158,35 @@ class AppStrings {
   String get forgotPassword => _t('Forgot Password?', 'هل نسيت كلمة المرور؟');
   String get createAccount => _t('Create New Account', 'إنشاء حساب جديد');
   String get noAccountYet => _t("Don't have an account?", 'ليس لديك حساب؟');
+  String get registerTitle => _t('Create Account', 'إنشاء حساب');
+  String get registerSubtitle => _t(
+        'Join NepHub Fashion for fast Qatar checkout & order updates',
+        'انضم إلى NepHub Fashion لتسوق أسرع ومتابعة الطلبات في قطر',
+      );
+  String get username => _t('Username', 'اسم المستخدم');
+  String get emailLabel => _t('Email Address', 'البريد الإلكتروني');
+  String get confirmPassword => _t('Confirm Password', 'تأكيد كلمة المرور');
+  String get passwordTooShort => _t('Minimum 6 characters', '6 أحرف على الأقل');
+  String get passwordsMismatch => _t('Passwords do not match', 'كلمات المرور غير متطابقة');
+  String get alreadyHaveAccount => _t('Already have an account?', 'لديك حساب بالفعل؟');
+  String get resetPasswordTitle => _t('Reset Password', 'إعادة تعيين كلمة المرور');
+  String get resetPasswordSubtitle => _t(
+        'Enter your registered username or email and we will send you a password reset link.',
+        'أدخل اسم المستخدم أو البريد الإلكتروني وسنرسل لك رابط إعادة تعيين كلمة المرور.',
+      );
+  String get sendResetLink => _t('Send Reset Link', 'إرسال رابط الاستعادة');
+  String get resetLinkSentTitle => _t('Check Your Email', 'تحقق من بريدك الإلكتروني');
+  String get resetLinkSentBody => _t(
+        'If an account matches, a password reset link has been sent. Please check your inbox and spam folder.',
+        'إذا كان الحساب مسجلاً فقد تم إرسال رابط إعادة تعيين كلمة المرور. يرجى التحقق من البريد الوارد أو الرسائل غير المرغوب فيها.',
+      );
+  String get backToLogin => _t('Back to Sign In', 'العودة لتسجيل الدخول');
+  String get profileTab => _t('Profile', 'الملف');
+  String get ordersTab => _t('Orders', 'الطلبات');
+  String get addressTab => _t('Address', 'العنوان');
+  String get saveAddress => _t('Save Address', 'حفظ العنوان');
+  String get addressSaved => _t('Delivery address saved', 'تم حفظ عنوان التوصيل');
+  String get navWhatsApp => _t('WhatsApp', 'واتساب');
   String get viewWebsiteOrders => _t('View Website Orders', 'عرض طلبات الموقع');
   String get newArrival => _t('NEW ARRIVAL', 'وصل حديثاً');
   String get lastUpdated => _t('Last updated', 'آخر تحديث');

@@ -128,7 +128,7 @@ class HomeScreen extends StatelessWidget {
     }
 
     final categories = catalog.categories;
-    final latestForSlider = catalog.allProducts.take(3).toList();
+    final latestForSlider = catalog.allProducts.take(6).toList();
     final featured = catalog.allProducts.take(6).toList();
     final sales = catalog.saleProducts.take(6).toList();
 

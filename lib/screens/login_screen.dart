@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import '../config/app_config.dart';
 import '../config/app_theme.dart';
 import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
-import 'webview_screen.dart';
+import 'forgot_password_screen.dart';
+import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -215,11 +215,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       alignment: AlignmentDirectional.centerEnd,
                       child: TextButton(
                         onPressed: () {
+                          auth.clearError();
                           Navigator.of(context).push(
                             MaterialPageRoute(
-                              builder: (_) => AppWebViewScreen(
-                                title: s.forgotPassword,
-                                url: AppConfig.lostPasswordUrl,
+                              builder: (_) => ForgotPasswordScreen(
+                                initialEmail: _usernameCtrl.text.trim(),
                               ),
                             ),
                           );
@@ -262,14 +262,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 10),
                     OutlinedButton(
                       onPressed: () async {
+                        auth.clearError();
                         final ok = await Navigator.of(context).push<bool>(
                           MaterialPageRoute(
-                            builder: (_) => AppWebViewScreen(
-                              title: s.createAccount,
-                              url: AppConfig.myAccountUrl,
-                              syncWooAuth: true,
-                              closeOnLoginSuccess: true,
-                            ),
+                            builder: (_) => const RegisterScreen(),
                           ),
                         );
                         if (ok == true && context.mounted) {

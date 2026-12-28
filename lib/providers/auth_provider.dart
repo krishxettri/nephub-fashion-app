@@ -106,7 +106,6 @@ class AuthProvider extends ChangeNotifier {
       }
 
       if (res.statusCode >= 200 && res.statusCode < 300 && decoded != null) {
-        // UsefulTeam `jwt-auth` wraps payload under `data`.
         final data = decoded['data'] is Map<String, dynamic>
             ? decoded['data'] as Map<String, dynamic>
             : decoded;
@@ -148,7 +147,151 @@ class AuthProvider extends ChangeNotifier {
           : 'Invalid username/email or password.';
       return false;
     } catch (_) {
-      _errorMessage = 'Could not connect to nephubfashion.qa. Please try again.';
+      _errorMessage =
+          'Could not connect to nephubfashion.qa. Please try again.';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Registers a customer account directly via WooCommerce's registration form
+  /// (triggers WooCommerce's built-in Welcome Email!) and then logs in via JWT.
+  Future<bool> registerCustomer({
+    required String username,
+    required String email,
+    required String password,
+  }) async {
+    _hasMutated = true;
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final pageRes = await _client
+          .get(Uri.parse(AppConfig.myAccountUrl))
+          .timeout(const Duration(seconds: 20));
+      final nonceMatch = RegExp(
+        r'name="woocommerce-register-nonce"\s+value="([^"]+)"',
+      ).firstMatch(pageRes.body);
+      final nonce = nonceMatch?.group(1);
+      if (nonce == null || nonce.isEmpty) {
+        _errorMessage =
+            'Registration form could not be loaded. Please try again.';
+        return false;
+      }
+
+      final cookieHeader = pageRes.headers['set-cookie'];
+      final headers = <String, String>{
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Referer': AppConfig.myAccountUrl,
+      };
+      if (cookieHeader != null && cookieHeader.isNotEmpty) {
+        final pair = cookieHeader.split(';').first.trim();
+        if (pair.isNotEmpty) headers['Cookie'] = pair;
+      }
+
+      final regRes = await _client
+          .post(
+            Uri.parse('${AppConfig.myAccountUrl}?action=register'),
+            headers: headers,
+            body: {
+              'username': username.trim(),
+              'email': email.trim(),
+              'password': password,
+              'woocommerce-register-nonce': nonce,
+              '_wp_http_referer': '/my-account/',
+              'register': 'Register',
+            },
+          )
+          .timeout(const Duration(seconds: 25));
+
+      final regBody = regRes.body;
+      final errorMatch = RegExp(
+        r'class="woocommerce-error"[^>]*>([\s\S]*?)</ul>',
+        caseSensitive: false,
+      ).firstMatch(regBody);
+      if (errorMatch != null) {
+        final msg = HtmlUtils.stripTags(errorMatch.group(1) ?? '').trim();
+        _errorMessage = msg.isNotEmpty
+            ? msg
+            : 'Could not create account. Please check your details.';
+        return false;
+      }
+
+      // Check another common WooCommerce block error wrapper.
+      final blockErrMatch = RegExp(
+        r'wc-block-components-notice-banner__content[^>]*>([\s\S]*?)</div>',
+        caseSensitive: false,
+      ).firstMatch(regBody);
+      if (blockErrMatch != null &&
+          regBody.toLowerCase().contains('is-error')) {
+        final msg = HtmlUtils.stripTags(blockErrMatch.group(1) ?? '').trim();
+        if (msg.isNotEmpty) {
+          _errorMessage = msg;
+          return false;
+        }
+      }
+
+      // Sign in natively with JWT immediately after account creation.
+      final loggedIn = await loginWithJwt(
+        username: email.trim(),
+        password: password,
+      );
+      if (loggedIn) {
+        return true;
+      }
+      // Fallback error if registration didn't succeed or login needed retry.
+      _errorMessage ??=
+          'Account may have been created. Please try signing in.';
+      return false;
+    } catch (_) {
+      _errorMessage =
+          'Could not connect to nephubfashion.qa. Please try again.';
+      return false;
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Requests a WordPress password reset email natively (zero WebView).
+  Future<bool> sendPasswordReset(String usernameOrEmail) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final res = await _client
+          .post(
+            Uri.parse('${AppConfig.baseUrl}/wp-login.php?action=lostpassword'),
+            headers: const {
+              'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: {
+              'user_login': usernameOrEmail.trim(),
+              'redirect_to': '',
+              'wp-submit': 'Get New Password',
+            },
+          )
+          .timeout(const Duration(seconds: 20));
+
+      final body = res.body;
+      final errMatch = RegExp(
+        r'id="login_error"[^>]*>([\s\S]*?)</div>',
+        caseSensitive: false,
+      ).firstMatch(body);
+      if (errMatch != null) {
+        final msg = HtmlUtils.stripTags(errMatch.group(1) ?? '').trim();
+        _errorMessage =
+            msg.isNotEmpty ? msg : 'No account found with that email/username.';
+        return false;
+      }
+      return res.statusCode >= 200 && res.statusCode < 400;
+    } catch (_) {
+      _errorMessage =
+          'Could not connect to nephubfashion.qa. Please try again.';
       return false;
     } finally {
       _isLoading = false;

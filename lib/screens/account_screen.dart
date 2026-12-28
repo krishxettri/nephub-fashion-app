@@ -7,6 +7,7 @@ import '../providers/locale_provider.dart';
 import '../providers/order_provider.dart';
 import '../services/external_actions.dart';
 import 'login_screen.dart';
+import 'my_account_screen.dart';
 import 'orders_screen.dart';
 import 'policy_reader_screen.dart';
 import 'webview_screen.dart';
@@ -344,11 +345,10 @@ class AccountScreen extends StatelessWidget {
                     foregroundColor: AppColors.charcoal,
                     minimumSize: const Size(0, 44),
                   ),
-                  onPressed: () => _openWeb(
-                    context,
-                    s.openMyAccount as String,
-                    AppConfig.myAccountUrl,
-                    syncWooAuth: true,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const MyAccountScreen(),
+                    ),
                   ),
                   child: Text(s.openMyAccount as String),
                 ),
@@ -382,34 +382,6 @@ class AccountScreen extends StatelessWidget {
         ),
       ],
     );
-  }
-
-  Future<void> _openWeb(
-    BuildContext context,
-    String title,
-    String url, {
-    bool syncWooAuth = false,
-    bool closeOnLoginSuccess = false,
-  }) async {
-    final loggedInNow = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => AppWebViewScreen(
-          title: title,
-          url: url,
-          syncWooAuth: syncWooAuth,
-          closeOnLoginSuccess: closeOnLoginSuccess,
-        ),
-      ),
-    );
-    if (loggedInNow == true && context.mounted) {
-      final auth = context.read<AuthProvider>();
-      final s = context.read<LocaleProvider>().strings;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${s.welcomeBack}, ${auth.displayName}!'),
-        ),
-      );
-    }
   }
 
   void _openPolicy(

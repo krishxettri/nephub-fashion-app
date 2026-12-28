@@ -170,6 +170,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Cherry Embroidered Net/Organza Suit'), findsWidgets);
+    expect(find.text('واتساب'), findsOneWidget);
   });
 
   test('AuthProvider persists WooCommerce login and logout state', () async {
@@ -236,5 +237,60 @@ void main() {
     );
     expect(failed, isFalse);
     expect(failAuth.errorMessage, 'Error: Unknown username.');
+  });
+
+  test('AuthProvider handles native password reset and WooCommerce registration', () async {
+    SharedPreferences.setMockInitialValues({});
+    final resetOk = MockClient((req) async {
+      return http.Response('<html><body>Check your email for the confirmation link.</body></html>', 200);
+    });
+    final auth = AuthProvider(client: resetOk, autoLoad: false);
+    expect(await auth.sendPasswordReset('krrish@example.com'), isTrue);
+
+    final resetErr = MockClient((req) async {
+      return http.Response(
+        '<div id="login_error"><strong>Error:</strong> There is no account with that username or email address.</div>',
+        200,
+      );
+    });
+    final errAuth = AuthProvider(client: resetErr, autoLoad: false);
+    expect(await errAuth.sendPasswordReset('nobody@example.com'), isFalse);
+    expect(errAuth.errorMessage, contains('no account'));
+
+    final regClient = MockClient((req) async {
+      if (req.method == 'GET' && req.url.path.contains('my-account')) {
+        return http.Response(
+          '<input type="hidden" name="woocommerce-register-nonce" value="abc123" />',
+          200,
+          headers: {'set-cookie': 'woocommerce_test=1; path=/'},
+        );
+      }
+      if (req.method == 'POST' && req.url.query.contains('action=register')) {
+        return http.Response('<html><body>Account created!</body></html>', 200);
+      }
+      return http.Response(
+        jsonEncode({
+          'success': true,
+          'data': {
+            'token': 'reg.jwt.token',
+            'email': 'new@example.com',
+            'displayName': 'newuser',
+          },
+        }),
+        200,
+      );
+    });
+    final regAuth = AuthProvider(client: regClient, autoLoad: false);
+    expect(
+      await regAuth.registerCustomer(
+        username: 'newuser',
+        email: 'new@example.com',
+        password: 'password123',
+      ),
+      isTrue,
+    );
+    expect(regAuth.isLoggedIn, isTrue);
+    expect(regAuth.displayName, 'newuser');
+    expect(regAuth.hasJwtToken, isTrue);
   });
 }

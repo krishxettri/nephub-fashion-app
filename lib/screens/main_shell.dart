@@ -4,6 +4,7 @@ import '../config/app_theme.dart';
 import '../providers/cart_provider.dart';
 import '../providers/catalog_provider.dart';
 import '../providers/locale_provider.dart';
+import '../services/external_actions.dart';
 import 'account_screen.dart';
 import 'cart_screen.dart';
 import 'home_screen.dart';
@@ -31,8 +32,6 @@ class _MainShellState extends State<MainShell> {
   void _openShop({int? categoryId}) {
     if (categoryId != null) {
       context.read<CatalogProvider>().selectCategory(categoryId);
-    } else if (categoryId == null && _index == 0) {
-      // keep existing filter only when explicitly reset via View All
     }
     setState(() => _index = 1);
   }
@@ -60,7 +59,17 @@ class _MainShellState extends State<MainShell> {
       body: IndexedStack(index: _index, children: screens),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _index,
-        onTap: (i) => setState(() => _index = i),
+        type: BottomNavigationBarType.fixed,
+        selectedFontSize: 10.5,
+        unselectedFontSize: 10.5,
+        onTap: (i) {
+          // Index 5 is the direct WhatsApp chat button (+97450502165)
+          if (i == 5) {
+            ExternalActions.openWhatsApp();
+            return;
+          }
+          setState(() => _index = i);
+        },
         items: [
           BottomNavigationBarItem(
             icon: const Icon(Icons.home_outlined),
@@ -87,7 +96,34 @@ class _MainShellState extends State<MainShell> {
             activeIcon: const Icon(Icons.person),
             label: s.navAccount,
           ),
+          BottomNavigationBarItem(
+            icon: const _WhatsAppNavIcon(),
+            activeIcon: const _WhatsAppNavIcon(),
+            label: s.navWhatsApp,
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _WhatsAppNavIcon extends StatelessWidget {
+  const _WhatsAppNavIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 24,
+      height: 24,
+      alignment: Alignment.center,
+      decoration: const BoxDecoration(
+        color: Color(0xFF25D366),
+        shape: BoxShape.circle,
+      ),
+      child: const Icon(
+        Icons.phone,
+        color: Colors.white,
+        size: 14,
       ),
     );
   }

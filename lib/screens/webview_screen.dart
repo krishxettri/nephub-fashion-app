@@ -170,7 +170,13 @@ class _AppWebViewScreenState extends State<AppWebViewScreen> {
           _hasPoppedAfterLogin = true;
           Navigator.of(context).pop(true);
         }
-      } else if (hasLoginForm || url.contains('customer-logout')) {
+      } else if (url.contains('customer-logout')) {
+        await auth.setLoggedOut();
+        if (mounted && _title != widget.title) {
+          setState(() => _title = widget.title);
+        }
+      } else if (hasLoginForm && !auth.hasJwtToken) {
+        // Only clear cookie-based sessions; never wipe an active native JWT session!
         await auth.setLoggedOut();
         if (mounted && _title != widget.title) {
           setState(() => _title = widget.title);
