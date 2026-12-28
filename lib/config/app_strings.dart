@@ -148,6 +148,16 @@ class AppStrings {
   String get logOut => _t('Log Out', 'تسجيل الخروج');
   String get loggedOutMsg => _t('Signed out successfully', 'تم تسجيل الخروج بنجاح');
   String get welcomeBack => _t('Welcome back', 'مرحباً بعودتك');
+  String get signIn => _t('Sign In', 'تسجيل الدخول');
+  String get loginSubtitle => _t(
+        'Sign in with your nephubfashion.qa account',
+        'سجّل الدخول باستخدام حسابك في nephubfashion.qa',
+      );
+  String get usernameOrEmail => _t('Username or Email', 'اسم المستخدم أو البريد الإلكتروني');
+  String get password => _t('Password', 'كلمة المرور');
+  String get forgotPassword => _t('Forgot Password?', 'هل نسيت كلمة المرور؟');
+  String get createAccount => _t('Create New Account', 'إنشاء حساب جديد');
+  String get noAccountYet => _t("Don't have an account?", 'ليس لديك حساب؟');
   String get viewWebsiteOrders => _t('View Website Orders', 'عرض طلبات الموقع');
   String get newArrival => _t('NEW ARRIVAL', 'وصل حديثاً');
   String get lastUpdated => _t('Last updated', 'آخر تحديث');

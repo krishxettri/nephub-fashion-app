@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nephub_fashion/main.dart';
 import 'package:nephub_fashion/models/product.dart';
@@ -181,5 +184,57 @@ void main() {
     await auth.setLoggedOut();
     expect(auth.isLoggedIn, isFalse);
     expect(auth.displayName, isEmpty);
+  });
+
+  test('AuthProvider logs in via UsefulTeam JWT response and handles 401 errors', () async {
+    SharedPreferences.setMockInitialValues({});
+    final okClient = MockClient((req) async {
+      return http.Response(
+        jsonEncode({
+          'success': true,
+          'statusCode': 200,
+          'code': 'jwt_auth_valid_credential',
+          'data': {
+            'token': 'header.payload.signature',
+            'email': 'krrish@example.com',
+            'displayName': 'krrishbastola',
+            'firstName': 'Krish',
+            'lastName': 'Bastola',
+          },
+        }),
+        200,
+      );
+    });
+
+    final auth = AuthProvider(client: okClient, autoLoad: false);
+    final ok = await auth.loginWithJwt(
+      username: 'krrishbastola',
+      password: 'secret',
+    );
+    expect(ok, isTrue);
+    expect(auth.isLoggedIn, isTrue);
+    expect(auth.displayName, 'krrishbastola');
+    expect(auth.email, 'krrish@example.com');
+    expect(auth.firstName, 'Krish');
+    expect(auth.hasJwtToken, isTrue);
+
+    final failClient = MockClient((req) async {
+      return http.Response(
+        jsonEncode({
+          'success': false,
+          'statusCode': 401,
+          'code': 'invalid_username',
+          'message': '<strong>Error:</strong> Unknown username.',
+        }),
+        401,
+      );
+    });
+    final failAuth = AuthProvider(client: failClient, autoLoad: false);
+    final failed = await failAuth.loginWithJwt(
+      username: 'wrong',
+      password: 'wrong',
+    );
+    expect(failed, isFalse);
+    expect(failAuth.errorMessage, 'Error: Unknown username.');
   });
 }

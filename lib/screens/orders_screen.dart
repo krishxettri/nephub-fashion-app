@@ -7,6 +7,7 @@ import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/order_provider.dart';
 import '../widgets/empty_state.dart';
+import 'login_screen.dart';
 import 'webview_screen.dart';
 
 class OrdersScreen extends StatelessWidget {
@@ -19,16 +20,24 @@ class OrdersScreen extends StatelessWidget {
     final orders = context.watch<OrderProvider>().orders;
     final fmt = DateFormat('dd MMM yyyy • hh:mm a');
 
-    void openWebOrders() {
+    Future<void> openWebOrders() async {
+      if (!auth.isLoggedIn) {
+        final ok = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(builder: (_) => const LoginScreen()),
+        );
+        if (ok == true && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('${s.welcomeBack}, ${auth.displayName}!')),
+          );
+        }
+        return;
+      }
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => AppWebViewScreen(
-            title: auth.isLoggedIn ? s.viewWebsiteOrders : s.myAccountWeb,
-            url: auth.isLoggedIn
-                ? AppConfig.myAccountOrdersUrl
-                : AppConfig.myAccountUrl,
+            title: s.viewWebsiteOrders,
+            url: AppConfig.myAccountOrdersUrl,
             syncWooAuth: true,
-            closeOnLoginSuccess: !auth.isLoggedIn,
           ),
         ),
       );

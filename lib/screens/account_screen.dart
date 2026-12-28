@@ -6,6 +6,7 @@ import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/order_provider.dart';
 import '../services/external_actions.dart';
+import 'login_screen.dart';
 import 'orders_screen.dart';
 import 'policy_reader_screen.dart';
 import 'webview_screen.dart';
@@ -224,13 +225,19 @@ class AccountScreen extends StatelessWidget {
               foregroundColor: AppColors.charcoal,
               minimumSize: const Size(double.infinity, 44),
             ),
-            onPressed: () => _openWeb(
-              context,
-              s.myAccountWeb as String,
-              AppConfig.myAccountUrl,
-              syncWooAuth: true,
-              closeOnLoginSuccess: true,
-            ),
+            onPressed: () async {
+              final ok = await Navigator.of(context).push<bool>(
+                MaterialPageRoute(builder: (_) => const LoginScreen()),
+              );
+              if (ok == true && context.mounted) {
+                final auth = context.read<AuthProvider>();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('${s.welcomeBack as String}, ${auth.displayName}!'),
+                  ),
+                );
+              }
+            },
             child: Text(s.myAccountWeb as String),
           ),
         ),
@@ -309,7 +316,11 @@ class AccountScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    s.manageAccountSub as String,
+                    auth.email.isNotEmpty
+                        ? auth.email
+                        : (s.manageAccountSub as String),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.78),
                       fontSize: 12,

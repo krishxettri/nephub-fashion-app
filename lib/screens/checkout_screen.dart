@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../config/app_config.dart';
 import '../config/app_theme.dart';
 import '../models/cart_models.dart';
+import '../providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/order_provider.dart';
@@ -33,10 +34,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   void initState() {
     super.initState();
     final saved = context.read<OrderProvider>().savedAddress;
-    _firstNameCtrl.text = saved.firstName;
-    _lastNameCtrl.text = saved.lastName;
+    final auth = context.read<AuthProvider>();
+    _firstNameCtrl.text =
+        saved.firstName.isNotEmpty ? saved.firstName : auth.firstName;
+    _lastNameCtrl.text =
+        saved.lastName.isNotEmpty ? saved.lastName : auth.lastName;
     _phoneCtrl.text = saved.phone;
-    _emailCtrl.text = saved.email;
+    _emailCtrl.text = saved.email.isNotEmpty ? saved.email : auth.email;
     _addressCtrl.text = saved.address1;
     if (AppConfig.qatarCities.contains(saved.city)) {
       _selectedCity = saved.city;
