@@ -1,0 +1,50 @@
+class AppConfig {
+  static const String appName = 'NepHub Fashion';
+  static const String baseUrl = 'https://nephubfashion.qa';
+  static const String storeApiBase = '$baseUrl/wp-json/wc/store/v1';
+
+  // Store legal & contact metadata from nephubfashion.qa
+  static const String crNumber = '252448';
+  static const String countryCode = 'QA';
+  static const String countryName = 'Qatar';
+  static const String currencyCode = 'QAR';
+  static const String currencyDisplay = 'QAR';
+  static const String supportEmail = 'info@nephubfashion.qa';
+  static const String supportPhone = '+974 50502165';
+  static const String supportPhoneDigits = '97450502165';
+  static const String locationLabel = 'Doha, Qatar';
+
+  // Exact live WooCommerce pages
+  static const String shopUrl = '$baseUrl/shop/';
+  static const String cartUrl = '$baseUrl/cart/';
+  static const String checkoutUrl = '$baseUrl/checkout/';
+  static const String myAccountUrl = '$baseUrl/my-account/';
+  static const String privacyPolicyUrl = '$baseUrl/privacy-policy/';
+  static const String termsUrl = '$baseUrl/terms-and-conditions/';
+  static const String returnPolicyUrl = '$baseUrl/exchange-return-refund-policy/';
+  static const String deliveryPolicyUrl = '$baseUrl/delivery-payment-policy/';
+  static const String aboutUsUrl = '$baseUrl/about-us/';
+
+  // Default fallback hero banner images from nephubfashion.qa
+  static const String heroPrimaryImage =
+      '$baseUrl/wp-content/uploads/2026/10/1790835896476.jpg';
+  static const String heroSecondaryImage =
+      '$baseUrl/wp-content/uploads/2026/10/1790845814298.jpg';
+
+  static const double standardDeliveryFeeQar = 10.0;
+  static const double freeDeliveryThresholdQar = 200.0;
+
+  static const List<String> qatarCities = <String>[
+    'Doha',
+    'Lusail',
+    'Al Rayyan',
+    'Al Wakrah',
+    'Al Khor',
+    'Umm Salal',
+    'Al Daayen',
+    'Al Shahaniya',
+    'Mesaieed',
+    'Dukhan',
+    'Madinat ash Shamal',
+  ];
+}
