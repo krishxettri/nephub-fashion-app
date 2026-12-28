@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nephub_fashion/main.dart';
 import 'package:nephub_fashion/models/product.dart';
+import 'package:nephub_fashion/providers/auth_provider.dart';
 import 'package:nephub_fashion/services/html_utils.dart';
 import 'package:nephub_fashion/services/woocommerce_api.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -166,5 +167,19 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.text('Cherry Embroidered Net/Organza Suit'), findsWidgets);
+  });
+
+  test('AuthProvider persists WooCommerce login and logout state', () async {
+    SharedPreferences.setMockInitialValues({});
+    final auth = AuthProvider();
+    expect(auth.isLoggedIn, isFalse);
+
+    await auth.setLoggedIn(displayName: 'krrishbastola');
+    expect(auth.isLoggedIn, isTrue);
+    expect(auth.displayName, 'krrishbastola');
+
+    await auth.setLoggedOut();
+    expect(auth.isLoggedIn, isFalse);
+    expect(auth.displayName, isEmpty);
   });
 }

@@ -1,18 +1,31 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import '../config/app_theme.dart';
+import '../providers/auth_provider.dart';
 import '../services/external_actions.dart';
 
 class AppWebViewScreen extends StatefulWidget {
   final String title;
   final String url;
+  final bool syncWooAuth;
 
   const AppWebViewScreen({
     super.key,
     required this.title,
     required this.url,
+    this.syncWooAuth = false,
   });
+
+  /// Clears stored WebView session cookies so native logout also logs out WooCommerce.
+  static Future<void> clearSessionCookies() async {
+    if (kIsWeb) return;
+    try {
+      await WebViewCookieManager().clearCookies();
+    } catch (_) {}
+  }
 
   @override
   State<AppWebViewScreen> createState() => _AppWebViewScreenState();
@@ -21,10 +34,12 @@ class AppWebViewScreen extends StatefulWidget {
 class _AppWebViewScreenState extends State<AppWebViewScreen> {
   WebViewController? _controller;
   int _progress = 0;
+  late String _title;
 
   @override
   void initState() {
     super.initState();
+    _title = widget.title;
     if (!kIsWeb) {
       _controller = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -33,6 +48,9 @@ class _AppWebViewScreenState extends State<AppWebViewScreen> {
           NavigationDelegate(
             onProgress: (progress) {
               if (mounted) setState(() => _progress = progress);
+            },
+            onPageFinished: (url) {
+              _inspectWooAuthState(url);
             },
             onNavigationRequest: (request) {
               final uri = Uri.tryParse(request.url);
@@ -52,11 +70,89 @@ class _AppWebViewScreenState extends State<AppWebViewScreen> {
     }
   }
 
+  Future<void> _inspectWooAuthState(String url) async {
+    if (!mounted || _controller == null) return;
+    final shouldInspect = widget.syncWooAuth ||
+        url.contains('nephubfashion.qa/my-account') ||
+        url.contains('customer-logout');
+    if (!shouldInspect) return;
+
+    try {
+      final rawResult = await _controller!.runJavaScriptReturningResult('''
+        (function() {
+          try {
+            var logoutLink = document.querySelector('a[href*="customer-logout"]');
+            var loginForm = document.querySelector('form.woocommerce-form-login, form.login');
+            var accountContent = document.querySelector('.woocommerce-MyAccount-content');
+            var name = '';
+            if (accountContent) {
+              var strong = accountContent.querySelector('p strong');
+              if (strong && strong.textContent) {
+                name = strong.textContent.trim();
+              } else {
+                var m = (accountContent.innerText || '').match(/Hello\\s+([^\\s(]+)/i);
+                if (m && m[1]) name = m[1].trim();
+              }
+            }
+            if (!name) {
+              var bodyText = (document.body && document.body.innerText) ? document.body.innerText : '';
+              var bm = bodyText.match(/Hello\\s+([^\\s(]+)\\s*\\(not\\s+/i);
+              if (bm && bm[1]) name = bm[1].trim();
+            }
+            return JSON.stringify({
+              loggedIn: Boolean(logoutLink) && !Boolean(loginForm),
+              hasLoginForm: Boolean(loginForm),
+              name: name
+            });
+          } catch (e) {
+            return JSON.stringify({ loggedIn: false, hasLoginForm: false, name: '' });
+          }
+        })();
+      ''');
+
+      var payloadStr = rawResult.toString();
+      // Android WebView wraps string results in JSON quotes.
+      dynamic decoded;
+      try {
+        decoded = jsonDecode(payloadStr);
+        if (decoded is String) {
+          decoded = jsonDecode(decoded);
+        }
+      } catch (_) {
+        return;
+      }
+
+      if (decoded is! Map<String, dynamic> || !mounted) return;
+      final loggedIn = decoded['loggedIn'] == true;
+      final hasLoginForm = decoded['hasLoginForm'] == true;
+      final detectedName = (decoded['name'] as String?)?.trim() ?? '';
+      final auth = context.read<AuthProvider>();
+
+      if (loggedIn) {
+        final finalName =
+            detectedName.isNotEmpty ? detectedName : auth.displayName;
+        await auth.setLoggedIn(
+          displayName: finalName.isNotEmpty ? finalName : 'Customer',
+        );
+        if (mounted && _title != 'My Account') {
+          setState(() => _title = 'My Account');
+        }
+      } else if (hasLoginForm || url.contains('customer-logout')) {
+        await auth.setLoggedOut();
+        if (mounted && _title != widget.title) {
+          setState(() => _title = widget.title);
+        }
+      }
+    } catch (_) {
+      // Ignore transient JS errors on redirects.
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.title),
+        title: Text(_title),
         actions: [
           IconButton(
             tooltip: 'Open in Browser',
@@ -81,7 +177,7 @@ class _AppWebViewScreenState extends State<AppWebViewScreen> {
                     const Icon(Icons.public, size: 48, color: AppColors.goldDark),
                     const SizedBox(height: 16),
                     Text(
-                      widget.title,
+                      _title,
                       style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,

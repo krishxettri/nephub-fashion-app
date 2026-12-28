@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'config/app_config.dart';
 import 'config/app_theme.dart';
+import 'providers/auth_provider.dart';
 import 'providers/cart_provider.dart';
 import 'providers/catalog_provider.dart';
 import 'providers/locale_provider.dart';
@@ -27,6 +28,7 @@ class NepHubFashionApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => LocaleProvider()),
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => CatalogProvider(api: api)),
         ChangeNotifierProvider(create: (_) => CartProvider(api: api)),
         ChangeNotifierProvider(create: (_) => WishlistProvider()),

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../config/app_config.dart';
 import '../config/app_theme.dart';
+import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/order_provider.dart';
 import '../services/external_actions.dart';
@@ -14,6 +15,7 @@ class AccountScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final locale = context.watch<LocaleProvider>();
+    final auth = context.watch<AuthProvider>();
     final s = locale.strings;
     final orderCount = context.watch<OrderProvider>().orders.length;
 
@@ -28,68 +30,9 @@ class AccountScreen extends StatelessWidget {
               color: AppColors.charcoal,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: const BoxDecoration(
-                        color: AppColors.gold,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.person_outline,
-                        color: AppColors.charcoal,
-                        size: 26,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            s.myAccountWeb,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            s.myAccountWebSub,
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.78),
-                              fontSize: 12.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  height: 44,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.gold,
-                      foregroundColor: AppColors.charcoal,
-                      minimumSize: const Size(double.infinity, 44),
-                    ),
-                    onPressed: () => _openWeb(
-                      context,
-                      s.myAccountWeb,
-                      AppConfig.myAccountUrl,
-                    ),
-                    child: Text(s.myAccountWeb),
-                  ),
-                ),
-              ],
-            ),
+            child: auth.isLoggedIn
+                ? _buildLoggedInCard(context, auth, s)
+                : _buildLoggedOutCard(context, s),
           ),
           const SizedBox(height: 18),
           _MenuSection(
@@ -222,10 +165,220 @@ class AccountScreen extends StatelessWidget {
     );
   }
 
-  void _openWeb(BuildContext context, String title, String url) {
+  Widget _buildLoggedOutCard(BuildContext context, dynamic s) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: const BoxDecoration(
+                color: AppColors.gold,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.person_outline,
+                color: AppColors.charcoal,
+                size: 26,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    s.myAccountWeb as String,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    s.myAccountWebSub as String,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.78),
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        SizedBox(
+          height: 44,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.gold,
+              foregroundColor: AppColors.charcoal,
+              minimumSize: const Size(double.infinity, 44),
+            ),
+            onPressed: () => _openWeb(
+              context,
+              s.myAccountWeb as String,
+              AppConfig.myAccountUrl,
+              syncWooAuth: true,
+            ),
+            child: Text(s.myAccountWeb as String),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLoggedInCard(
+    BuildContext context,
+    AuthProvider auth,
+    dynamic s,
+  ) {
+    final initial = auth.displayName.isNotEmpty
+        ? auth.displayName[0].toUpperCase()
+        : 'U';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                color: AppColors.gold,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                initial,
+                style: const TextStyle(
+                  color: AppColors.charcoal,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.success.withValues(alpha: 0.25),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: const Color(0xFF4ADE80).withValues(alpha: 0.6),
+                      ),
+                    ),
+                    child: Text(
+                      s.signedInBadge as String,
+                      style: const TextStyle(
+                        color: Color(0xFF86EFAC),
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.7,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    '${s.helloUser as String}, ${auth.displayName}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    s.manageAccountSub as String,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.78),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Expanded(
+              flex: 2,
+              child: SizedBox(
+                height: 44,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.gold,
+                    foregroundColor: AppColors.charcoal,
+                    minimumSize: const Size(0, 44),
+                  ),
+                  onPressed: () => _openWeb(
+                    context,
+                    s.openMyAccount as String,
+                    AppConfig.myAccountUrl,
+                    syncWooAuth: true,
+                  ),
+                  child: Text(s.openMyAccount as String),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: SizedBox(
+                height: 44,
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.35),
+                    ),
+                    minimumSize: const Size(0, 44),
+                  ),
+                  onPressed: () async {
+                    await AppWebViewScreen.clearSessionCookies();
+                    await auth.setLoggedOut();
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(s.loggedOutMsg as String)),
+                    );
+                  },
+                  child: Text(s.logOut as String),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  void _openWeb(
+    BuildContext context,
+    String title,
+    String url, {
+    bool syncWooAuth = false,
+  }) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => AppWebViewScreen(title: title, url: url),
+        builder: (_) => AppWebViewScreen(
+          title: title,
+          url: url,
+          syncWooAuth: syncWooAuth,
+        ),
       ),
     );
   }
