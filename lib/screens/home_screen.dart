@@ -29,11 +29,57 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 16,
-        title: Image.asset(
-          'assets/images/logo.png',
-          height: 36,
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => const Text(AppConfig.appName),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.asset(
+                'assets/images/nf_app_icon.png',
+                width: 34,
+                height: 34,
+                fit: BoxFit.cover,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RichText(
+                  text: const TextSpan(
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 1.0,
+                      height: 1.0,
+                    ),
+                    children: [
+                      TextSpan(
+                        text: 'NEP',
+                        style: TextStyle(color: AppColors.charcoal),
+                      ),
+                      TextSpan(
+                        text: 'HUB',
+                        style: TextStyle(color: AppColors.crimson),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 1),
+                const Text(
+                  'FASHION',
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 3.2,
+                    color: AppColors.textSecondary,
+                    height: 1.0,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
         actions: [
           TextButton.icon(
