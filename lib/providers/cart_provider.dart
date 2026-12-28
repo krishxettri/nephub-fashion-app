@@ -238,6 +238,7 @@ class CartProvider extends ChangeNotifier {
 
       final order = LocalOrder(
         orderId: res.orderId > 0 ? '${res.orderId}' : 'NH-${DateTime.now().millisecondsSinceEpoch}',
+        orderKey: res.orderKey,
         status: res.status,
         paymentMethod: res.paymentMethod,
         total: synced.total > 0 ? synced.total : totalSnapshot,

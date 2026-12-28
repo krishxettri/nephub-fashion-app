@@ -4,8 +4,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:nephub_fashion/main.dart';
+import 'package:nephub_fashion/models/cart_models.dart';
 import 'package:nephub_fashion/models/product.dart';
 import 'package:nephub_fashion/providers/auth_provider.dart';
+import 'package:nephub_fashion/providers/order_provider.dart';
 import 'package:nephub_fashion/services/html_utils.dart';
 import 'package:nephub_fashion/services/woocommerce_api.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -292,5 +294,46 @@ void main() {
     expect(regAuth.isLoggedIn, isTrue);
     expect(regAuth.displayName, 'newuser');
     expect(regAuth.hasJwtToken, isTrue);
+  });
+
+  test('OrderProvider refreshes live WooCommerce status using orderKey', () async {
+    SharedPreferences.setMockInitialValues({});
+    final orderProvider = OrderProvider();
+    final order = LocalOrder(
+      orderId: '35892',
+      orderKey: 'wc_order_test123',
+      status: 'processing',
+      paymentMethod: 'cod',
+      total: 350.0,
+      shippingTotal: 0,
+      discountTotal: 0,
+      currencyCode: 'QAR',
+      createdAt: DateTime(2026, 12, 28),
+      items: const [],
+      address: const CheckoutAddress(
+        firstName: 'Krish',
+        email: 'krrish@example.com',
+        city: 'Doha',
+      ),
+    );
+    expect(order.trackingStep, 1);
+    expect(order.statusLabel, 'PROCESSING');
+
+    await orderProvider.recordOrder(order);
+
+    final mockApi = WooCommerceApi(
+      client: MockClient((req) async {
+        expect(req.url.path, contains('/order/35892'));
+        expect(req.url.queryParameters['key'], 'wc_order_test123');
+        expect(req.url.queryParameters['billing_email'], 'krrish@example.com');
+        return http.Response(jsonEncode({'id': 35892, 'status': 'completed'}), 200);
+      }),
+    );
+
+    final updated = await orderProvider.refreshOrderStatuses(mockApi);
+    expect(updated, 1);
+    expect(orderProvider.orders.first.status, 'completed');
+    expect(orderProvider.orders.first.trackingStep, 3);
+    expect(orderProvider.orders.first.statusLabel, 'COMPLETED');
   });
 }

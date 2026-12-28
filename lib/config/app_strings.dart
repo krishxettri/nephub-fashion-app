@@ -188,6 +188,27 @@ class AppStrings {
   String get addressSaved => _t('Delivery address saved', 'تم حفظ عنوان التوصيل');
   String get navWhatsApp => _t('WhatsApp', 'واتساب');
   String get viewWebsiteOrders => _t('View Website Orders', 'عرض طلبات الموقع');
+  String get trackDelivery => _t('Track Delivery', 'تتبع التوصيل');
+  String get refreshStatus => _t('Refresh Status', 'تحديث الحالة');
+  String get statusUpdated => _t('Order status updated', 'تم تحديث حالة الطلب');
+  String get statusUpToDate => _t('Status is up to date', 'الحالة محدّثة');
+  String get stepPlaced => _t('Order Placed', 'تم استلام الطلب');
+  String get stepPlacedSub => _t('We received your order at NepHub Fashion.', 'تم استلام طلبك لدى NepHub Fashion.');
+  String get stepProcessing => _t('Preparing Order', 'جاري تجهيز الطلب');
+  String get stepProcessingSub => _t('Your items are being packed in Doha.', 'يتم تجهيز وتغليف طلبك في الدوحة.');
+  String get stepOutForDelivery => _t('Out for Delivery', 'خرج للتوصيل');
+  String get stepOutForDeliverySub => _t('Our rider is heading to your Qatar address.', 'المندوب في طريقه إلى عنوانك في قطر.');
+  String get stepDelivered => _t('Delivered / Completed', 'تم التسليم / مكتمل');
+  String get stepDeliveredSub => _t('Thank you for shopping with NepHub Fashion!', 'شكراً لتسوقك مع NepHub Fashion!');
+  String get orderCancelledTitle => _t('Order Closed / Cancelled', 'الطلب ملغي / مغلق');
+  String get orderKeyLabel => _t('Order Key (for older orders)', 'مفتاح الطلب (للطلبات السابقة)');
+  String get orderKeyHint => _t('wc_order_...', 'wc_order_...');
+  String get legacyOrderNote => _t(
+        'This order was placed before live tracking was enabled. Paste the Order Key from your confirmation email, or tap WhatsApp below for live delivery updates.',
+        'تم تقديم هذا الطلب قبل تفعيل التتبع المباشر. أدخل مفتاح الطلب من رسالة التأكيد أو تواصل عبر واتساب أدناه.',
+      );
+  String get trackViaWhatsApp => _t('Ask Delivery Status on WhatsApp', 'استفسر عن حالة التوصيل عبر واتساب');
+  String get orderItems => _t('Order Items', 'المنتجات');
   String get newArrival => _t('NEW ARRIVAL', 'وصل حديثاً');
   String get lastUpdated => _t('Last updated', 'آخر تحديث');
   String get myOrders => _t('My App Orders', 'طلباتي عبر التطبيق');

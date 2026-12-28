@@ -157,6 +157,7 @@ class CheckoutAddress {
 
 class LocalOrder {
   final String orderId;
+  final String? orderKey;
   final String status;
   final String paymentMethod;
   final double total;
@@ -170,6 +171,7 @@ class LocalOrder {
 
   const LocalOrder({
     required this.orderId,
+    this.orderKey,
     required this.status,
     required this.paymentMethod,
     required this.total,
@@ -182,8 +184,63 @@ class LocalOrder {
     this.redirectUrl,
   });
 
+  /// Returns 0=Placed, 1=Processing, 2=Shipped/Out for Delivery, 3=Completed, -1=Cancelled/Failed/Refunded.
+  int get trackingStep {
+    final s = status.trim().toLowerCase();
+    if (s == 'completed' || s == 'delivered') return 3;
+    if (s.contains('ship') || s.contains('deliver') || s.contains('transit') || s == 'dispatched') {
+      return 2;
+    }
+    if (s == 'processing' || s == 'on-hold') return 1;
+    if (s == 'cancelled' || s == 'refunded' || s == 'failed') return -1;
+    return 0;
+  }
+
+  String get statusLabel {
+    final s = status.trim().toLowerCase();
+    switch (s) {
+      case 'completed':
+        return 'COMPLETED';
+      case 'processing':
+        return 'PROCESSING';
+      case 'on-hold':
+        return 'ON HOLD';
+      case 'pending':
+        return 'PENDING';
+      case 'cancelled':
+        return 'CANCELLED';
+      case 'refunded':
+        return 'REFUNDED';
+      case 'failed':
+        return 'FAILED';
+      default:
+        return status.replaceAll('-', ' ').toUpperCase();
+    }
+  }
+
+  LocalOrder copyWith({
+    String? status,
+    String? orderKey,
+  }) {
+    return LocalOrder(
+      orderId: orderId,
+      orderKey: orderKey ?? this.orderKey,
+      status: status ?? this.status,
+      paymentMethod: paymentMethod,
+      total: total,
+      shippingTotal: shippingTotal,
+      discountTotal: discountTotal,
+      currencyCode: currencyCode,
+      createdAt: createdAt,
+      items: items,
+      address: address,
+      redirectUrl: redirectUrl,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
         'orderId': orderId,
+        'orderKey': orderKey,
         'status': status,
         'paymentMethod': paymentMethod,
         'total': total,
@@ -200,6 +257,7 @@ class LocalOrder {
     final rawItems = (json['items'] as List?) ?? const [];
     return LocalOrder(
       orderId: (json['orderId'] as String?) ?? '',
+      orderKey: json['orderKey'] as String?,
       status: (json['status'] as String?) ?? 'processing',
       paymentMethod: (json['paymentMethod'] as String?) ?? 'cod',
       total: (json['total'] as num?)?.toDouble() ?? 0,
@@ -244,12 +302,14 @@ class RemoteCartSnapshot {
 
 class CheckoutResult {
   final int orderId;
+  final String? orderKey;
   final String status;
   final String paymentMethod;
   final String? redirectUrl;
 
   const CheckoutResult({
     required this.orderId,
+    this.orderKey,
     required this.status,
     required this.paymentMethod,
     this.redirectUrl,

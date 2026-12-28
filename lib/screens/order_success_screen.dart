@@ -4,6 +4,7 @@ import '../config/app_theme.dart';
 import '../models/cart_models.dart';
 import '../providers/locale_provider.dart';
 import '../services/external_actions.dart';
+import 'order_tracking_screen.dart';
 import 'orders_screen.dart';
 
 class OrderSuccessScreen extends StatelessWidget {
@@ -86,17 +87,31 @@ class OrderSuccessScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 20),
-                ElevatedButton(
+                ElevatedButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          OrderTrackingScreen(orderId: order.orderId),
+                    ),
+                  ),
+                  icon: const Icon(Icons.local_shipping_outlined, size: 18),
+                  label: Text(s.trackDelivery),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton(
                   onPressed: () =>
                       Navigator.of(context).popUntil((r) => r.isFirst),
                   child: Text(s.continueShopping),
                 ),
-                const SizedBox(height: 10),
-                OutlinedButton(
+                const SizedBox(height: 8),
+                TextButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const OrdersScreen()),
                   ),
-                  child: Text(s.viewOrders),
+                  child: Text(
+                    s.viewOrders,
+                    style: const TextStyle(color: AppColors.goldDark),
+                  ),
                 ),
                 const SizedBox(height: 10),
                 TextButton.icon(

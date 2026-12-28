@@ -5,10 +5,13 @@ import '../config/app_config.dart';
 import '../config/app_theme.dart';
 import '../models/cart_models.dart';
 import '../providers/auth_provider.dart';
+import '../providers/catalog_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/order_provider.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/order_status_badge.dart';
 import 'forgot_password_screen.dart';
+import 'order_tracking_screen.dart';
 import 'webview_screen.dart';
 
 class MyAccountScreen extends StatefulWidget {
@@ -52,6 +55,11 @@ class _MyAccountScreenState extends State<MyAccountScreen>
     if (AppConfig.qatarCities.contains(saved.city)) {
       _selectedCity = saved.city;
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final api = context.read<CatalogProvider>().api;
+      context.read<OrderProvider>().refreshOrderStatuses(api);
+    });
   }
 
   @override
@@ -267,123 +275,154 @@ class _MyAccountScreenState extends State<MyAccountScreen>
       );
     }
 
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: orders.length + 1,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (context, idx) {
-        if (idx == orders.length) {
-          return OutlinedButton.icon(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => AppWebViewScreen(
-                  title: s.viewWebsiteOrders as String,
-                  url: AppConfig.myAccountOrdersUrl,
-                  syncWooAuth: false,
+    return RefreshIndicator(
+      color: AppColors.goldDark,
+      onRefresh: () async {
+        final api = context.read<CatalogProvider>().api;
+        await context.read<OrderProvider>().refreshOrderStatuses(api);
+      },
+      child: ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: orders.length + 1,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, idx) {
+          if (idx == orders.length) {
+            return OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AppWebViewScreen(
+                    title: s.viewWebsiteOrders as String,
+                    url: AppConfig.myAccountOrdersUrl,
+                    syncWooAuth: false,
+                  ),
+                ),
+              ),
+              icon: const Icon(Icons.open_in_new, size: 16),
+              label: Text(s.viewWebsiteOrders as String),
+            );
+          }
+
+          final o = orders[idx];
+          return Material(
+            color: AppColors.surface,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+              side: const BorderSide(color: AppColors.border),
+            ),
+            child: InkWell(
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => OrderTrackingScreen(orderId: o.orderId),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Order #${o.orderId}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                          ),
+                        ),
+                        OrderStatusBadge(order: o),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      fmt.format(o.createdAt),
+                      style: const TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                    const Divider(height: 18),
+                    ...o.items.map(
+                      (item) => Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${item.quantity}x ${item.name}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 13),
+                              ),
+                            ),
+                            Text(
+                              '${item.currencyCode} ${item.lineTotal.toStringAsFixed(2)}',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          o.paymentMethod == 'cod'
+                              ? (s.codOption as String)
+                              : o.paymentMethod.toUpperCase(),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          '${o.currencyCode} ${o.total.toStringAsFixed(2)}',
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        const Icon(
+                          Icons.local_shipping_outlined,
+                          size: 16,
+                          color: AppColors.goldDark,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          s.trackDelivery as String,
+                          style: const TextStyle(
+                            color: AppColors.goldDark,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right,
+                          size: 18,
+                          color: AppColors.goldDark,
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
-            icon: const Icon(Icons.open_in_new, size: 16),
-            label: Text(s.viewWebsiteOrders as String),
           );
-        }
-
-        final o = orders[idx];
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.border),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Order #${o.orderId}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: AppColors.goldSoft,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      o.status.toUpperCase(),
-                      style: const TextStyle(
-                        color: AppColors.goldDark,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                fmt.format(o.createdAt),
-                style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
-              ),
-              const Divider(height: 18),
-              ...o.items.map(
-                (item) => Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${item.quantity}x ${item.name}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                      ),
-                      Text(
-                        '${item.currencyCode} ${item.lineTotal.toStringAsFixed(2)}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    o.paymentMethod == 'cod'
-                        ? (s.codOption as String)
-                        : o.paymentMethod.toUpperCase(),
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Text(
-                    '${o.currencyCode} ${o.total.toStringAsFixed(2)}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w900,
-                      fontSize: 15,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
+        },
+      ),
     );
   }
 

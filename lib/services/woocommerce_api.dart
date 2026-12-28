@@ -305,10 +305,34 @@ class WooCommerceApi {
         (data['payment_result'] as Map<String, dynamic>?) ?? const {};
     return CheckoutResult(
       orderId: (data['order_id'] as num?)?.toInt() ?? 0,
+      orderKey: data['order_key'] as String?,
       status: (data['status'] as String?) ?? 'processing',
       paymentMethod: (data['payment_method'] as String?) ?? paymentMethod,
       redirectUrl: paymentResult['redirect_url'] as String?,
     );
+  }
+
+  /// Fetches live order status from WooCommerce Store API using the customer's
+  /// order_key and billing email (no admin keys required!).
+  Future<String?> fetchOrderStatus({
+    required int orderId,
+    required String orderKey,
+    required String billingEmail,
+  }) async {
+    final uri = Uri.parse('${AppConfig.storeApiBase}/order/$orderId').replace(
+      queryParameters: {
+        'key': orderKey.trim(),
+        'billing_email': billingEmail.trim(),
+      },
+    );
+    final res = await _client
+        .get(uri, headers: _headers())
+        .timeout(const Duration(seconds: 20));
+    final data = _decodeOrThrow(res);
+    if (data is Map<String, dynamic> && data['status'] is String) {
+      return (data['status'] as String).trim();
+    }
+    return null;
   }
 
   static double _parseMinor(dynamic value, int minorUnit) {
